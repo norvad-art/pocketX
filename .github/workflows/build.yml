@@ -24,7 +24,7 @@ jobs:
       - name: Apply Android 10 patch
         run: |
           cd upstream
-          git apply --3way ../android10.patch
+          git apply --recount --3way ../android10.patch
 
       - name: Cache Turnip and libadrenotools
         id: cache-deps
