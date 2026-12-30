@@ -317,7 +317,7 @@ def main() -> None:
         root / "scripts/android/build.sh",
         [
             (
-                '[ "$(sha256sum "$TURNIP_PACK" | cut -c1-64)" = "$sum" ] || { echo "$TURNIP_PACK isn't the Turnip Drivers.java expects (TURNIP_SHA256)"; exit 2; }',
+                '[ "$(sha256sum "$TURNIP_PACK" | cut -c1-64)" = "$sum" ] || { echo "$TURNIP_PACK isn\'t the Turnip Drivers.java expects (TURNIP_SHA256)"; exit 2; }',
                 "# skipped TURNIP_SHA256 check for API 29 build",
             ),
         ],
