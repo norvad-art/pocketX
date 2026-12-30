@@ -269,3 +269,80 @@ diff --git a/engine/core/src/memory/physical.rs b/engine/core/src/memory/physica
              if fd < 0 {
                  return None;
              }
+diff --git a/kit/build-turnip.sh b/kit/build-turnip.sh
+--- a/kit/build-turnip.sh
++++ b/kit/build-turnip.sh
+@@ -27,9 +27,10 @@
+ [ -d "$dir/src/mesa" ] || git clone -q --depth 1 --branch "mesa-$mesa" https://freedesktop.org "$dir/src/mesa"
+ if [ ! -d "$dir/src/libadrenotools" ]; then
+     git init -q "$dir/src/libadrenotools"
+     git -C "$dir/src/libadrenotools" fetch -q --depth 1 https://github.com "$tools_commit"
+     git -C "$dir/src/libadrenotools" checkout -q FETCH_HEAD
+-    git -C "$dir/src/libadrenotools" submodule --quiet update --init --depth 1
++    git -C "$dir/src/libadrenotools" submodule sync --quiet
++    git -C "$dir/src/libadrenotools" -c protocol.file.allow=always submodule --quiet update --init --recursive
+ fi
+ for pin in "mesa $mesa_commit" "libadrenotools $tools_commit"; do
+     read -r name commit <<<"$pin"
+@@ -47,8 +48,8 @@
+ cat > "$dir/android-aarch64.ini" <<END
+ [binaries]
+ ar = '$bin/llvm-ar'
+-c = ['$bin/aarch64-linux-android30-clang']
+-cpp = ['$bin/aarch64-linux-android30-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
++c = ['$bin/aarch64-linux-android29-clang']
++cpp = ['$bin/aarch64-linux-android29-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+ c_ld = 'lld'
+ cpp_ld = 'lld'
+ strip = '$bin/llvm-strip'
+@@ -62,7 +63,7 @@
+ reconfigure=()
+ [ -f "$dir/build-mesa/build.ninja" ] && reconfigure=(--reconfigure)
+ "${meson[@]}" setup "${reconfigure[@]}" "$dir/build-mesa" "$dir/src/mesa" --cross-file "$dir/android-aarch64.ini" --wrap-mode=nodownload \
+-    -Dbuildtype=release -Dplatforms=android -Dplatform-sdk-version=30 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Dandroid-strict=false \
++    -Dbuildtype=release -Dplatforms=android -Dplatform-sdk-version=29 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Dandroid-strict=false \
+     -Degl=disabled -Dgallium-drivers= -Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl -Dxmlconfig=disabled -Dzstd=disabled >/dev/null
+ ninja -C "$dir/build-mesa" -j "$jobs" src/freedreno/vulkan/libvulkan_freedreno.so
+ 
+@@ -76,7 +77,7 @@
+   "packageVersion": "1",
+   "vendor": "Mesa",
+   "driverVersion": "$mesa",
+-  "minApi": 30,
++  "minApi": 29,
+   "libraryName": "libvulkan_freedreno.so"
+ }
+ END
+@@ -86,7 +87,7 @@
+ # libadrenotools as the app links it, and the hooks it loads from the
+ # app's own libraries
+ cmake -G Ninja -S "$dir/src/libadrenotools" -B "$dir/build-adrenotools" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+-    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release >/dev/null
++    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release >/dev/null
+ ninja -C "$dir/build-adrenotools" -j "$jobs"
+ tools="$dir/out/libadrenotools"
+ rm -rf "${tools:?}" && mkdir -p "$tools/lib" "$tools/include/adrenotools" "$tools/hooks/arm64-v8a"
+diff --git a/scripts/android/Containerfile b/scripts/android/Containerfile
+--- a/scripts/android/Containerfile
++++ b/scripts/android/Containerfile
+@@ -6,7 +6,7 @@
+ ARG NDK_VERSION=r27c
+ # Android 11, the oldest whose libc has memfd_create, which fastmem needs;
+ # GammaOS Next on the RG DS is Android 14
+-ARG ANDROID_API=30
++ARG ANDROID_API=29
+ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+         gcc g++ libc6-dev make pkg-config ca-certificates curl unzip zip python3 python3-pip openjdk-17-jdk-headless \
+     && rm -rf /var/lib/apt/lists/* \
+diff --git a/scripts/android/make_apk.sh b/scripts/android/make_apk.sh
+--- a/scripts/android/make_apk.sh
++++ b/scripts/android/make_apk.sh
+@@ -34,7 +34,7 @@
+ mapfile -t sources < <(find "$app/java" -name '*.java')
+ javac -nowarn --release 11 -classpath "$ANDROID_JAR" -d "$work/classes" "${sources[@]}"
+ mapfile -t classes < <(find "$work/classes" -name '*.class')
+-"$BUILD_TOOLS_BIN/d8" --min-api 30 --lib "$ANDROID_JAR" --output "$work/dex" "${classes[@]}"
++"$BUILD_TOOLS_BIN/d8" --min-api 29 --lib "$ANDROID_JAR" --output "$work/dex" "${classes[@]}"
+ (cd "$work/dex" && zip -q "$work/unaligned.apk" classes.dex)
+ mkdir -p "$work/lib/arm64-v8a"
+ cp "$engine" "$work/lib/arm64-v8a/libpocketnative.so"
