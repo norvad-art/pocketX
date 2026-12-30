@@ -347,3 +347,5 @@ diff --git a/scripts/android/make_apk.sh b/scripts/android/make_apk.sh
  mkdir -p "$work/lib/arm64-v8a"
  cp "$engine" "$work/lib/arm64-v8a/libpocketnative.so"
 
+
+
