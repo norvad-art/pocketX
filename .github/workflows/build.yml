@@ -25,12 +25,18 @@ jobs:
           cd upstream
           git apply --recount --3way ../android10.patch
 
+      - name: Install Turnip build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build bison flex glslang-tools python3-mako python3-yaml
+
       - name: Cache Turnip and libadrenotools
         id: cache-deps
         uses: actions/cache@v4
         with:
-          path: deps-out
-          key: turnip-adrenotools-${{ hashFiles('upstream/android/app/java/io/github/pocketnative/Drivers.java') }}
+          path: deps-out/out
+          key: turnip-adrenotools-api29-${{ hashFiles('upstream/kit/build-turnip.sh') }}
 
       - name: Build Turnip and libadrenotools
         if: steps.cache-deps.outputs.cache-hit != 'true'
@@ -40,8 +46,8 @@ jobs:
 
       - name: Build Android 10 APK
         run: |
-          TURNIP_PACK=$(find deps-out -name 'pocket-native-turnip-*.zip' | head -n 1)
-          ADRENOTOOLS=$(find deps-out -type d -name 'adrenotools*' | head -n 1)
+          TURNIP_PACK=$(find deps-out/out -name 'pocket-native-turnip-*.zip' | head -n 1)
+          ADRENOTOOLS=$(find deps-out/out -maxdepth 1 -type d -name 'libadrenotools' | head -n 1)
           export TURNIP_PACK ADRENOTOOLS
           bash upstream/scripts/android/build.sh --out out --test
 
