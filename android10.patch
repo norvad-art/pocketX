@@ -273,10 +273,10 @@ diff --git a/kit/build-turnip.sh b/kit/build-turnip.sh
 --- a/kit/build-turnip.sh
 +++ b/kit/build-turnip.sh
 @@ -27,9 +27,10 @@
- [ -d "$dir/src/mesa" ] || git clone -q --depth 1 --branch "mesa-$mesa" https://freedesktop.org "$dir/src/mesa"
+ [ -d "$dir/src/mesa" ] || git clone -q --depth 1 --branch "mesa-$mesa" https://gitlab.freedesktop.org/mesa/mesa.git "$dir/src/mesa"
  if [ ! -d "$dir/src/libadrenotools" ]; then
      git init -q "$dir/src/libadrenotools"
-     git -C "$dir/src/libadrenotools" fetch -q --depth 1 https://github.com "$tools_commit"
+     git -C "$dir/src/libadrenotools" fetch -q --depth 1 https://github.com/bylaws/libadrenotools.git "$tools_commit"
      git -C "$dir/src/libadrenotools" checkout -q FETCH_HEAD
 -    git -C "$dir/src/libadrenotools" submodule --quiet update --init --depth 1
 +    git -C "$dir/src/libadrenotools" submodule sync --quiet
@@ -346,3 +346,4 @@ diff --git a/scripts/android/make_apk.sh b/scripts/android/make_apk.sh
  (cd "$work/dex" && zip -q "$work/unaligned.apk" classes.dex)
  mkdir -p "$work/lib/arm64-v8a"
  cp "$engine" "$work/lib/arm64-v8a/libpocketnative.so"
+
