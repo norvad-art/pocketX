@@ -24,7 +24,9 @@ jobs:
         run: |
           cd upstream
           git apply --recount --ignore-whitespace ../android10.patch
+          sed -i 's/ARG ANDROID_API=30/ARG ANDROID_API=29/' scripts/android/Containerfile
           sed -i 's/--min-api 30/--min-api 29/' scripts/android/make_apk.sh
+
 
       - name: Install Turnip build dependencies
         run: |
