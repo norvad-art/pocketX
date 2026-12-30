@@ -334,18 +334,4 @@ diff --git a/scripts/android/Containerfile b/scripts/android/Containerfile
  RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
          gcc g++ libc6-dev make pkg-config ca-certificates curl unzip zip python3 python3-pip openjdk-17-jdk-headless \
      && rm -rf /var/lib/apt/lists/* \
-diff --git a/scripts/android/make_apk.sh b/scripts/android/make_apk.sh
---- a/scripts/android/make_apk.sh
-+++ b/scripts/android/make_apk.sh
-@@ -34,7 +34,7 @@
- mapfile -t sources < <(find "$app/java" -name '*.java')
- javac -nowarn --release 11 -classpath "$ANDROID_JAR" -d "$work/classes" "${sources[@]}"
- mapfile -t classes < <(find "$work/classes" -name '*.class')
--"$BUILD_TOOLS_BIN/d8" --min-api 30 --lib "$ANDROID_JAR" --output "$work/dex" "${classes[@]}"
-+"$BUILD_TOOLS_BIN/d8" --min-api 29 --lib "$ANDROID_JAR" --output "$work/dex" "${classes[@]}"
- (cd "$work/dex" && zip -q "$work/unaligned.apk" classes.dex)
- mkdir -p "$work/lib/arm64-v8a"
- cp "$engine" "$work/lib/arm64-v8a/libpocketnative.so"
-
-
 
