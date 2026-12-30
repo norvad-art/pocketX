@@ -1,1 +1,53 @@
 
+name: Build Android 10 APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Upstream tag or branch (leave empty for master)'
+        required: false
+        default: 'master'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+
+      - name: Clone upstream Pocket Native
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
+            https://github.com upstream
+
+      - name: Apply Android 10 patch
+        run: |
+          cd upstream
+          git apply --3way ../android10.patch
+
+      - name: Cache Turnip and libadrenotools
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: deps-out
+          key: turnip-adrenotools-${{ hashFiles('upstream/android/app/java/io/github/pocketnative/Drivers.java') }}
+
+      - name: Build Turnip and libadrenotools
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p deps-out
+          bash upstream/kit/build-turnip.sh deps-out
+
+      - name: Build Android 10 APK
+        run: |
+          TURNIP_PACK=$(find deps-out -name 'pocket-native-turnip-*.zip' | head -n 1)
+          ADRENOTOOLS=$(find deps-out -type d -name 'adrenotools*' | head -n 1)
+          export TURNIP_PACK ADRENOTOOLS
+          bash upstream/scripts/android/build.sh --out out --test
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocket-native-android10-apk
+          path: out/*.apk
