@@ -229,15 +229,19 @@ def main() -> None:
                 'unsafe extern "C" {\n'
                 "    fn ANativeWindow_setFrameRate(window: *mut android_activity::ndk_sys::ANativeWindow, frame_rate: f32, compatibility: i8) -> i32;\n"
                 "}",
+                'unsafe extern "C" {\n'
+                "    fn dlopen(filename: *const std::ffi::c_char, flags: i32) -> *mut c_void;\n"
+                "    fn dlsym(handle: *mut c_void, symbol: *const std::ffi::c_char) -> *mut c_void;\n"
+                "}\n\n"
                 "unsafe fn set_frame_rate(window: *mut android_activity::ndk_sys::ANativeWindow, frame_rate: f32, compatibility: i8) -> i32 {\n"
                 '    type SetFrameRateFn = unsafe extern "C" fn(*mut android_activity::ndk_sys::ANativeWindow, f32, i8) -> i32;\n'
                 "    static FN: OnceLock<Option<SetFrameRateFn>> = OnceLock::new();\n"
                 "    let func = *FN.get_or_init(|| {\n"
-                '        let handle = libc::dlopen(c"libnativewindow.so".as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);\n'
+                '        let handle = dlopen(c"libnativewindow.so".as_ptr(), 2);\n'
                 "        if handle.is_null() {\n"
                 "            return None;\n"
                 "        }\n"
-                '        let sym = libc::dlsym(handle, c"ANativeWindow_setFrameRate".as_ptr());\n'
+                '        let sym = dlsym(handle, c"ANativeWindow_setFrameRate".as_ptr());\n'
                 "        (!sym.is_null()).then(|| std::mem::transmute::<*mut c_void, SetFrameRateFn>(sym))\n"
                 "    });\n"
                 "    match func {\n"
