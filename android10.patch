@@ -198,17 +198,14 @@ diff --git a/android/app/java/io/github/pocketnative/Launcher.java b/android/app
 @@ -1784,9 +1818,11 @@
      private void copyLogs() {
          new Thread(() -> {
-             StringBuilder text = new StringBuilder("Pocket Native " + version() + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "
-");
+             StringBuilder text = new StringBuilder("Pocket Native " + version() + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n");
 -            for (android.app.ApplicationExitInfo exit : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 10)) {
 -                text.append(exit.getProcessName()).append(" ended ").append(new java.util.Date(exit.getTimestamp())).append(", reason ").append(exit.getReason())
--                        .append(", status ").append(exit.getStatus()).append(", ").append(exit.getDescription()).append('
-');
+-                        .append(", status ").append(exit.getStatus()).append(", ").append(exit.getDescription()).append('\n');
 +            if (Build.VERSION.SDK_INT >= 30) {
 +                for (android.app.ApplicationExitInfo exit : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 10)) {
 +                    text.append(exit.getProcessName()).append(" ended ").append(new java.util.Date(exit.getTimestamp())).append(", reason ").append(exit.getReason())
-+                            .append(", status ").append(exit.getStatus()).append(", ").append(exit.getDescription()).append('
-');
++                            .append(", status ").append(exit.getStatus()).append(", ").append(exit.getDescription()).append('\n');
 +                }
              }
              // each game's saves, Download Play's and its children's among them
