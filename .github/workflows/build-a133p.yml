@@ -42,7 +42,7 @@ jobs:
           git -C upstream submodule update --init --depth 1 vendor/fmt vendor/imgui vendor/xxHash vendor/metal-cpp
 
       - name: Apply Android 10 & A133P patches
-        run: python3 patch.py upstream
+        run: python3 nsmbu_patch.py upstream
 
       - name: Set up JDK 17 & Python 3.12
         uses: actions/setup-java@v4
