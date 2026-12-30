@@ -232,7 +232,7 @@ diff --git a/android/src/lib.rs b/android/src/lib.rs
                  log::info!("asked the display for {} fps, {result}", wanted.0);
                  refresh_at(wanted.0 as f32);
              }
-@@ -485,8 +485,20 @@
+@@ -485,9 +485,21 @@
      }
  }
  
