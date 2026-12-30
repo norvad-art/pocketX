@@ -322,16 +322,4 @@ diff --git a/kit/build-turnip.sh b/kit/build-turnip.sh
  ninja -C "$dir/build-adrenotools" -j "$jobs"
  tools="$dir/out/libadrenotools"
  rm -rf "${tools:?}" && mkdir -p "$tools/lib" "$tools/include/adrenotools" "$tools/hooks/arm64-v8a"
-diff --git a/scripts/android/Containerfile b/scripts/android/Containerfile
---- a/scripts/android/Containerfile
-+++ b/scripts/android/Containerfile
-@@ -6,7 +6,7 @@
- ARG NDK_VERSION=r27c
- # Android 11, the oldest whose libc has memfd_create, which fastmem needs;
- # GammaOS Next on the RG DS is Android 14
--ARG ANDROID_API=30
-+ARG ANDROID_API=29
- RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-         gcc g++ libc6-dev make pkg-config ca-certificates curl unzip zip python3 python3-pip openjdk-17-jdk-headless \
-     && rm -rf /var/lib/apt/lists/* \
 
