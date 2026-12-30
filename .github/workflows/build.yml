@@ -20,13 +20,8 @@ jobs:
           git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
             https://github.com/whovian64/pocket-native.git upstream
 
-      - name: Apply Android 10 patch
-        run: |
-          cd upstream
-          git apply --recount --ignore-whitespace ../android10.patch
-          sed -i 's/ARG ANDROID_API=30/ARG ANDROID_API=29/' scripts/android/Containerfile
-          sed -i 's/--min-api 30/--min-api 29/' scripts/android/make_apk.sh
-
+      - name: Apply Android 10 patches
+        run: python3 patch_android10.py upstream
 
       - name: Install Turnip build dependencies
         run: |
@@ -39,7 +34,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: deps-out/out
-          key: turnip-adrenotools-api29-${{ hashFiles('upstream/kit/build-turnip.sh') }}
+          key: turnip-adrenotools-api29-${{ hashFiles('upstream/android/app/java/io/github/pocketnative/Drivers.java') }}
 
       - name: Build Turnip and libadrenotools
         if: steps.cache-deps.outputs.cache-hit != 'true'
@@ -49,8 +44,8 @@ jobs:
 
       - name: Build Android 10 APK
         run: |
-          TURNIP_PACK=$(find deps-out/out -name 'pocket-native-turnip-*.zip' | head -n 1)
-          ADRENOTOOLS=$(find deps-out/out -maxdepth 1 -type d -name 'libadrenotools' | head -n 1)
+          TURNIP_PACK=$(find deps-out/out -maxdepth 1 -name 'pocket-native-turnip-*.zip' | head -n 1)
+          ADRENOTOOLS=deps-out/out/libadrenotools
           export TURNIP_PACK ADRENOTOOLS
           bash upstream/scripts/android/build.sh --out out --test
 
