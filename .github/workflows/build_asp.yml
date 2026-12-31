@@ -110,19 +110,26 @@ jobs:
         run: |
           mkdir -p aseprite/build/bin
           search_dirs=(
+            "/c/Windows/System32"
             "/c/Program Files/Git/mingw64/bin"
             "/c/Program Files/OpenSSL-Win64/bin"
             "/c/Program Files/Common Files"
             "/c/Strawberry/c/bin"
           )
           for dll in libcrypto-3-x64.dll libssl-3-x64.dll; do
+            copied=false
             for dir in "${search_dirs[@]}"; do
               if [ -f "$dir/$dll" ]; then
                 echo "Found $dll at: $dir/$dll"
                 cp "$dir/$dll" aseprite/build/bin/
+                copied=true
                 break
               fi
             done
+            if [ "$copied" = false ]; then
+              echo "ERROR: Could not find $dll in any expected directory!"
+              exit 1
+            fi
           done
           touch aseprite/build/bin/aseprite.ini
           ls -la aseprite/build/bin/
