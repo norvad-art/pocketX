@@ -1,0 +1,38 @@
+name: Test Portable DLL Packaging (Fast)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-packaging:
+    runs-on: windows-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Create Mock Build Output
+        shell: bash
+        run: |
+          mkdir -p aseprite/build/bin
+          echo "mock" > aseprite/build/bin/aseprite.exe
+
+      - name: Test OpenSSL DLL Lookup & Portable Setup
+        shell: bash
+        run: |
+          mkdir -p aseprite/build/bin
+          for dll in libcrypto-3-x64.dll libssl-3-x64.dll; do
+            found=$(find "/c/Program Files" "/c/Windows/System32" -name "$dll" 2>/dev/null | head -n 1)
+            if [ -n "$found" ]; then
+              echo "Found $dll at: $found"
+              cp "$found" aseprite/build/bin/
+            else
+              echo "Note: $dll not found on runner (Aseprite will use Windows Schannel or system DLLs)."
+            fi
+          done
+          touch aseprite/build/bin/aseprite.ini
+          ls -la aseprite/build/bin/
+
+      - name: Upload Test Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Test-Portable-Packaging
+          path: aseprite/build/bin/*
