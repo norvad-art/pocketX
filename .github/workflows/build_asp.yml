@@ -15,6 +15,11 @@ on:
         options:
           - Release
           - RelWithDebInfo
+      use_choco_unzip:
+        description: 'Install unzip via Chocolatey (uncheck for faster 7z/Node setup)'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -30,42 +35,52 @@ jobs:
           submodules: 'recursive'
           path: aseprite
 
-      - name: Setup Ninja & MSVC
+      - name: Install Unzip via Chocolatey
+        if: ${{ github.event.inputs.use_choco_unzip }}
+        shell: bash
+        run: choco install unzip -y
+
+      - name: Setup Ninja (Official Action)
+        if: ${{ github.event.inputs.use_choco_unzip }}
+        uses: aseprite/get-ninja@main
+
+      - name: Setup Ninja (Fast Node.js Action)
+        if: ${{ !github.event.inputs.use_choco_unzip }}
         uses: seanmiddleditch/gha-setup-ninja@v4
-      - uses: TheMrMilchmann/setup-msvc-dev@v3
+
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: x64
 
-      - name: Download Matching Skia
+      - name: Pre-extract Skia with 7z (Fast Mode)
+        if: ${{ !github.event.inputs.use_choco_unzip }}
         shell: bash
         working-directory: aseprite
         run: |
           skia_url=$(source laf/misc/skia-url.sh | xargs)
           skia_file=$(basename "$skia_url")
+          mkdir -p "$HOME/deps/skia"
           curl --ssl-revoke-best-effort -L -o "$skia_file" "$skia_url"
-          7z x "$skia_file" -o../skia -y
+          7z x "$skia_file" -o"$HOME/deps/skia" -y
+          rm "$skia_file"
 
-      - name: Configure & Build Aseprite
+      - name: Build Aseprite
         shell: bash
+        working-directory: aseprite
         run: |
-          skia_dir=$(cygpath -w "$GITHUB_WORKSPACE/skia")
-          cmake -S aseprite -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ github.event.inputs.build_type }} \
-            -DLAF_BACKEND=skia \
-            -DSKIA_DIR="$skia_dir" \
-            -DSKIA_LIBRARY_DIR="$skia_dir/out/Release-x64" \
-            -DSKIA_LIBRARY="$skia_dir/out/Release-x64/skia.lib"
-          ninja -C build aseprite
+          echo "y" | bash build.sh --auto --norun --build-type ${{ github.event.inputs.build_type }}
 
       - name: Make Build Fully Portable
         shell: bash
         run: |
-          cp "/c/Program Files/OpenSSL-Win64/bin/libcrypto-3-x64.dll" build/bin/
-          cp "/c/Program Files/OpenSSL-Win64/bin/libssl-3-x64.dll" build/bin/
-          touch build/bin/aseprite.ini
+          find "/c/Program Files" "/c/Windows/System32" -maxdepth 4 \( -name "libcrypto-3-x64.dll" -o -name "libssl-3-x64.dll" \) 2>/dev/null | while read -r dll; do
+            echo "Bundling $dll"
+            cp -n "$dll" aseprite/build/bin/
+          done
+          touch aseprite/build/bin/aseprite.ini
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Aseprite-Portable-Windows-x64-${{ github.event.inputs.aseprite_ref }}
-          path: build/bin/*
+          path: aseprite/build/bin/*
