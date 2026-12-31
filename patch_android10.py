@@ -218,7 +218,7 @@ def main() -> None:
                 "        // Back too, which a phone has in place of FN\n"
                 "        Keycode::ButtonMode | Keycode::Menu | Keycode::Back | Keycode::Escape => FN,",
                 "        Keycode::Back if source & GAMEPAD_SOURCE != 0 => B,\n"
-                "        Keycode::DpadCenter | Keycode::Button1 => A,\n"
+                "        Keycode::DpadCenter => A,\n"
                 "        Keycode::Button2 => B,\n"
                 "        Keycode::Button3 => X,\n"
                 "        Keycode::Button4 => Y,\n"
