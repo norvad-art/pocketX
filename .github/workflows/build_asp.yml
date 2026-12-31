@@ -16,7 +16,7 @@ on:
           - Release
           - RelWithDebInfo
       use_choco_unzip:
-        description: 'Install unzip via Chocolatey (uncheck for faster 7z/Node setup)'
+        description: 'Install unzip via Chocolatey (fallback if 7z Skia extraction fails)'
         required: false
         default: false
         type: boolean
@@ -27,33 +27,66 @@ jobs:
     timeout-minutes: 45
 
     steps:
+      - name: Check Latest Upstream Commit
+        id: upstream
+        shell: bash
+        run: |
+          sha=$(git ls-remote https://github.com/aseprite/aseprite.git "${{ github.event.inputs.aseprite_ref }}" | awk '{print $1}' | head -n 1)
+          if [ -z "$sha" ]; then
+            sha="${{ github.event.inputs.aseprite_ref }}"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Resolved upstream SHA: $sha"
+
+      - name: Restore Cached Build
+        id: build-cache
+        uses: actions/cache@v4
+        with:
+          path: aseprite/build
+          key: aseprite-build-win64-${{ github.event.inputs.build_type }}-${{ steps.upstream.outputs.sha }}
+          restore-keys: |
+            aseprite-build-win64-${{ github.event.inputs.build_type }}-
+
       - name: Checkout Aseprite Source
+        if: steps.build-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
           repository: aseprite/aseprite
-          ref: ${{ github.event.inputs.aseprite_ref }}
+          ref: ${{ steps.upstream.outputs.sha }}
           submodules: 'recursive'
           path: aseprite
 
-      - name: Install Unzip via Chocolatey
-        if: ${{ github.event.inputs.use_choco_unzip }}
+      - name: Install Dependencies (Optional Chocolatey unzip)
+        if: steps.build-cache.outputs.cache-hit != 'true' && github.event.inputs.use_choco_unzip == true
         shell: bash
         run: choco install unzip -y
 
-      - name: Setup Ninja (Official Action)
-        if: ${{ github.event.inputs.use_choco_unzip }}
-        uses: aseprite/get-ninja@main
-
       - name: Setup Ninja (Fast Node.js Action)
-        if: ${{ !github.event.inputs.use_choco_unzip }}
+        if: steps.build-cache.outputs.cache-hit != 'true' && github.event.inputs.use_choco_unzip != true
         uses: seanmiddleditch/gha-setup-ninja@v4
 
-      - uses: TheMrMilchmann/setup-msvc-dev@v4
+      - name: Setup Ninja (Official Action)
+        if: steps.build-cache.outputs.cache-hit != 'true' && github.event.inputs.use_choco_unzip == true
+        uses: aseprite/get-ninja@main
+
+      - name: Setup MSVC x64
+        if: steps.build-cache.outputs.cache-hit != 'true'
+        uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: x64
 
-      - name: Pre-extract Skia with 7z (Fast Mode)
-        if: ${{ !github.event.inputs.use_choco_unzip }}
+      - name: Cache & Pre-extract Skia
+        if: steps.build-cache.outputs.cache-hit != 'true'
+        id: skia-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/deps/skia
+          key: aseprite-skia-win64-${{ steps.upstream.outputs.sha }}
+          restore-keys: |
+            aseprite-skia-win64-
+
+      - name: Download & Extract Matching Skia via 7z
+        if: steps.build-cache.outputs.cache-hit != 'true' && steps.skia-cache.outputs.cache-hit != 'true' && github.event.inputs.use_choco_unzip != true
         shell: bash
         working-directory: aseprite
         run: |
@@ -62,13 +95,15 @@ jobs:
           mkdir -p "$HOME/deps/skia"
           curl --ssl-revoke-best-effort -L -o "$skia_file" "$skia_url"
           7z x "$skia_file" -o"$HOME/deps/skia" -y
-          rm "$skia_file"
 
       - name: Build Aseprite
+        if: steps.build-cache.outputs.cache-hit != 'true'
         shell: bash
         working-directory: aseprite
+        env:
+          BUILD_TYPE: ${{ github.event.inputs.build_type }}
         run: |
-          echo "y" | bash build.sh --auto --norun --build-type ${{ github.event.inputs.build_type }}
+          bash build.sh --auto --norun
 
       - name: Make Build Fully Portable
         shell: bash
@@ -92,7 +127,7 @@ jobs:
           touch aseprite/build/bin/aseprite.ini
           ls -la aseprite/build/bin/
 
-      - name: Upload Build Artifact
+      - name: Upload Portable Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Aseprite-Portable-Windows-x64-${{ github.event.inputs.aseprite_ref }}
