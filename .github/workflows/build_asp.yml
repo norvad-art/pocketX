@@ -73,11 +73,24 @@ jobs:
       - name: Make Build Fully Portable
         shell: bash
         run: |
-          find "/c/Program Files" "/c/Windows/System32" -maxdepth 4 \( -name "libcrypto-3-x64.dll" -o -name "libssl-3-x64.dll" \) 2>/dev/null | while read -r dll; do
-            echo "Bundling $dll"
-            cp -n "$dll" aseprite/build/bin/
+          mkdir -p aseprite/build/bin
+          search_dirs=(
+            "/c/Program Files/Git/mingw64/bin"
+            "/c/Program Files/OpenSSL-Win64/bin"
+            "/c/Program Files/Common Files"
+            "/c/Strawberry/c/bin"
+          )
+          for dll in libcrypto-3-x64.dll libssl-3-x64.dll; do
+            for dir in "${search_dirs[@]}"; do
+              if [ -f "$dir/$dll" ]; then
+                echo "Found $dll at: $dir/$dll"
+                cp "$dir/$dll" aseprite/build/bin/
+                break
+              fi
+            done
           done
           touch aseprite/build/bin/aseprite.ini
+          ls -la aseprite/build/bin/
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
