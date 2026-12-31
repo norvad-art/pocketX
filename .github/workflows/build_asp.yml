@@ -31,7 +31,7 @@ jobs:
           path: aseprite
 
       - name: Setup Ninja & MSVC
-        uses: aseprite/get-ninja@main
+        uses: seanmiddleditch/gha-setup-ninja@v4
       - uses: TheMrMilchmann/setup-msvc-dev@v3
         with:
           arch: x64
@@ -43,7 +43,7 @@ jobs:
           skia_url=$(source laf/misc/skia-url.sh | xargs)
           skia_file=$(basename "$skia_url")
           curl --ssl-revoke-best-effort -L -o "$skia_file" "$skia_url"
-          unzip -q "$skia_file" -d ../skia
+          7z x "$skia_file" -o../skia -y
 
       - name: Configure & Build Aseprite
         shell: bash
