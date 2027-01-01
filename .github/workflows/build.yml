@@ -43,11 +43,18 @@ jobs:
           bash upstream/kit/build-turnip.sh deps-out
 
       - name: Build Android 10 APK
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
+          echo "$SIGNING_KEY" | base64 -d > release.jks
           TURNIP_PACK=$(find deps-out/out -maxdepth 1 -name 'pocket-native-turnip-*.zip' | head -n 1)
           ADRENOTOOLS=deps-out/out/libadrenotools
-          export TURNIP_PACK ADRENOTOOLS
-          bash upstream/scripts/android/build.sh --out out --test
+          KEYSTORE="$PWD/release.jks"
+          KEYSTORE_PASS="$KEY_PASS"
+          export TURNIP_PACK ADRENOTOOLS KEYSTORE KEYSTORE_PASS
+          bash upstream/scripts/android/build.sh --out out
+          rm -f release.jks
 
       - name: Sign APK with permanent keystore
         env:
