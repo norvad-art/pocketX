@@ -18,7 +18,7 @@ jobs:
       - name: Clone upstream Pocket Native
         run: |
           git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
-            https://github.com/whovian64/pocket-native.git upstream
+            https://github.com upstream
 
       - name: Apply Android 10 patches
         run: python3 patch_android10.py upstream
@@ -48,6 +48,24 @@ jobs:
           ADRENOTOOLS=deps-out/out/libadrenotools
           export TURNIP_PACK ADRENOTOOLS
           bash upstream/scripts/android/build.sh --out out --test
+
+      - name: Sign APK with permanent keystore
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$SIGNING_KEY" | base64 -d > release.jks
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          for apk in out/*.apk; do
+            "$APKSIGNER" sign \
+              --ks release.jks \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$KEY_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              "$apk"
+          done
+          rm -f release.jks
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
