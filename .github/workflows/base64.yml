@@ -3,14 +3,9 @@ name: Generate Keystore Base64
 on:
   workflow_dispatch:
     inputs:
-      keystore_password:
-        description: 'Keystore & Key Password (min 6 characters)'
+      key_pass:
+        description: 'Keystore Password & Alias (min 6 characters)'
         required: true
-        type: string
-      key_alias:
-        description: 'Key Alias'
-        required: true
-        default: 'mykey'
         type: string
 
 jobs:
@@ -19,11 +14,10 @@ jobs:
     steps:
       - name: Generate keystore and convert to Base64
         env:
-          PASS: ${{ inputs.keystore_password }}
-          ALIAS: ${{ inputs.key_alias }}
+          PASS: ${{ inputs.key_pass }}
         run: |
           keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 \
-            -alias "$ALIAS" -storepass "$PASS" -keypass "$PASS" \
+            -alias "$PASS" -storepass "$PASS" -keypass "$PASS" \
             -dname "CN=PocketNative, OU=Dev, O=User, L=Unknown, S=Unknown, C=US"
           
           base64 -w 0 release.jks > keystore_base64.txt
