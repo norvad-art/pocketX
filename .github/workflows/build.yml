@@ -18,7 +18,7 @@ jobs:
       - name: Clone upstream Pocket Native
         run: |
           git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
-            https://github.com upstream
+            https://github.com/whovian64/pocket-native.git upstream
 
       - name: Apply Android 10 patches
         run: python3 patch_android10.py upstream
