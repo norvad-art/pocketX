@@ -357,6 +357,7 @@ def main() -> None:
         root / "scripts/android/make_apk.sh",
         [
             ("--min-api 30", "--min-api 29"),
+            ("--ks-key-alias pocketnative", '--ks-key-alias "$KEYSTORE_PASS"'),
         ],
     )
 
