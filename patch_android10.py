@@ -258,7 +258,7 @@ def main() -> None:
                 "                .ok()\n"
                 "                .and_then(|t| *t)\n"
                 "                .is_some_and(|t| t.elapsed() < Duration::from_millis(150));\n"
-                "            if from_gamepad || recent_b {\n"
+                "            if recent_b {\n"
                 "                0\n"
                 "            } else {\n"
                 "                FN\n"
