@@ -206,7 +206,7 @@ def main() -> None:
         ],
     )
 
-    # 4. android/src/lib.rs
+# 4. android/src/lib.rs
     replace_exact(
         root / "android/src/lib.rs",
         [
@@ -215,16 +215,56 @@ def main() -> None:
                 "let result = unsafe { set_frame_rate(wanted.1, wanted.0 as f32, 0) };",
             ),
             (
+                "        InputEvent::KeyEvent(key) => {\n"
+                "            let Some(code) = button(key.key_code(), key.source().into()) else { return InputStatus::Unhandled };",
+                "        InputEvent::KeyEvent(key) => {\n"
+                "            let Some(code) = button(key.key_code(), key.action(), key.source().into()) else { return InputStatus::Unhandled };\n"
+                "            if code == 0 {\n"
+                "                return InputStatus::Handled;\n"
+                "            }",
+            ),
+            (
+                "/// an Android key as the R36S numbers it, which the frontend goes by: a\n"
+                "/// gamepad's as it is, a keyboard's as the Keyboard keys page has it.\n"
+                "fn button(key: Keycode, source: u32) -> Option<u16> {",
+                "static LAST_B_PRESS: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);\n\n"
+                "/// an Android key as the R36S numbers it, which the frontend goes by: a\n"
+                "/// gamepad's as it is, a keyboard's as the Keyboard keys page has it.\n"
+                "fn button(key: Keycode, action: KeyAction, source: u32) -> Option<u16> {",
+            ),
+            (
+                "        Keycode::ButtonB => B,",
+                "        Keycode::ButtonB | Keycode::Button2 => {\n"
+                "            if matches!(action, KeyAction::Down) {\n"
+                "                if let Ok(mut t) = LAST_B_PRESS.lock() {\n"
+                "                    *t = Some(std::time::Instant::now());\n"
+                "                }\n"
+                "            }\n"
+                "            B\n"
+                "        }",
+            ),
+            (
                 "        // Back too, which a phone has in place of FN\n"
                 "        Keycode::ButtonMode | Keycode::Menu | Keycode::Back | Keycode::Escape => FN,",
                 "        Keycode::DpadCenter => A,\n"
-                "        Keycode::Button2 => B,\n"
                 "        Keycode::Button3 => X,\n"
                 "        Keycode::Button4 => Y,\n"
                 "        Keycode::Button9 => SELECT,\n"
                 "        Keycode::Button10 => START,\n"
-                "        // Back too, which a phone has in place of FN\n"
-                "        Keycode::ButtonMode | Keycode::Menu | Keycode::Back | Keycode::Escape => FN,",
+                "        Keycode::Back => {\n"
+                "            let from_gamepad = source & GAMEPAD_SOURCE != 0;\n"
+                "            let recent_b = LAST_B_PRESS\n"
+                "                .lock()\n"
+                "                .ok()\n"
+                "                .and_then(|t| *t)\n"
+                "                .is_some_and(|t| t.elapsed() < Duration::from_millis(150));\n"
+                "            if from_gamepad || recent_b {\n"
+                "                0\n"
+                "            } else {\n"
+                "                FN\n"
+                "            }\n"
+                "        }\n"
+                "        Keycode::ButtonMode | Keycode::Menu | Keycode::Escape => FN,",
             ),
             (
                 "// in libnativewindow, which an app has to name: libandroid doesn't carry it\n"
