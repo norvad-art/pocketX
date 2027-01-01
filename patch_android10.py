@@ -252,7 +252,6 @@ def main() -> None:
                 "        Keycode::Button9 => SELECT,\n"
                 "        Keycode::Button10 => START,\n"
                 "        Keycode::Back => {\n"
-                "            let from_gamepad = source & GAMEPAD_SOURCE != 0;\n"
                 "            let recent_b = LAST_B_PRESS\n"
                 "                .lock()\n"
                 "                .ok()\n"
